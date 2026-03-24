@@ -8,8 +8,13 @@ class Group(models.Model):
     group_token = models.CharField(max_length=128, unique=True)
     total_seats = models.IntegerField(default=3)
     is_premium = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Required for DRF's IsAuthenticated permission check
+    is_authenticated = True
 
     class Meta:
         db_table = 'groups'

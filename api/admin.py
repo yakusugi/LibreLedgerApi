@@ -11,14 +11,14 @@ from .models import Group, GroupMember, Purchase
 @admin.register(Group)
 class GroupAdmin(admin.ModelAdmin):
     list_display = [
-        'group_id', 'group_name', 'premium_badge',
-        'total_seats', 'used_seats_display', 'created_at',
+        'group_id', 'group_name', 'premium_badge', 'deleted_badge',
+        'total_seats', 'used_seats_display', 'created_at', 'deleted_at',
     ]
     search_fields = ['group_id', 'group_name']
     readonly_fields = ['group_token', 'created_at', 'updated_at']
-    list_filter = ['is_premium']
+    list_filter = ['is_premium', 'is_deleted']
     ordering = ['-created_at']
-    actions = ['grant_premium', 'revoke_premium']
+    actions = ['grant_premium', 'revoke_premium', 'mark_deleted', 'restore_group']
 
     def get_urls(self):
         urls = super().get_urls()
@@ -64,6 +64,23 @@ class GroupAdmin(admin.ModelAdmin):
     def revoke_premium(self, request, queryset):
         updated = queryset.update(is_premium=False)
         self.message_user(request, f'{updated} group(s) reverted to Free.')
+
+    @admin.display(description='Deleted')
+    def deleted_badge(self, obj):
+        if obj.is_deleted:
+            return format_html('<span style="color:#ba2121;font-weight:bold;">✖ Deleted</span>')
+        return format_html('<span style="color:#6c757d;">—</span>')
+
+    @admin.action(description='Mark selected groups as deleted')
+    def mark_deleted(self, request, queryset):
+        from django.utils import timezone
+        updated = queryset.update(is_deleted=True, deleted_at=timezone.now())
+        self.message_user(request, f'{updated} group(s) marked as deleted.')
+
+    @admin.action(description='Restore selected groups')
+    def restore_group(self, request, queryset):
+        updated = queryset.update(is_deleted=False, deleted_at=None)
+        self.message_user(request, f'{updated} group(s) restored.')
 
 
 # ── GroupMember ───────────────────────────────────────────────────────────────

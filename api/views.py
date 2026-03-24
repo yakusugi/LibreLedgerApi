@@ -1,6 +1,7 @@
 import os
 import requests as http_requests
 from decouple import config
+from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -228,8 +229,10 @@ class DeleteGroupView(APIView):
         group = request.user
         if group.group_id != group_id:
             return Response({'error': 'Forbidden'}, status=403)
-        group.delete()
-        return Response({'deleted': True}, status=200)
+        group.is_deleted = True
+        group.deleted_at = timezone.now()
+        group.save(update_fields=['is_deleted', 'deleted_at', 'updated_at'])
+        return Response(status=204)
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
