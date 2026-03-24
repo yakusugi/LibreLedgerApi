@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="module" style="padding: 20px; max-width: 600px;">
+    <h2 style="color: #ba2121;">&#9888; Factory Reset</h2>
+    <p>This will permanently delete <strong>all Groups, Members, and Purchases</strong> from the database.</p>
+    <p>This action <strong>cannot be undone</strong>.</p>
+    <form method="post" style="margin-top: 20px;">
+        {% csrf_token %}
+        <p>Type <strong>RESET</strong> to confirm:</p>
+        <input type="text" name="confirm" placeholder="RESET"
+               style="font-size:1.1em; padding:6px 10px; margin-right:10px; border:1px solid #ccc; border-radius:4px;">
+        <button type="submit"
+                style="background:#ba2121;color:white;padding:8px 18px;border:none;cursor:pointer;font-size:1em;border-radius:4px;">
+            Delete Everything
+        </button>
+        <a href="{% url 'admin:index' %}" style="margin-left:16px;">Cancel</a>
+    </form>
+</div>
+{% endblock %}

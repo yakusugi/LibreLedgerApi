@@ -1,0 +1,21 @@
+[Unit]
+Description=LibreLedger API (Gunicorn)
+After=network.target mysql.service
+
+[Service]
+User=root
+Group=root
+WorkingDirectory=/opt/libreledger-api
+EnvironmentFile=/opt/libreledger-api/.env
+ExecStart=/opt/libreledger-api/venv/bin/gunicorn \
+    --workers 3 \
+    --bind 127.0.0.1:8001 \
+    --access-logfile /var/log/libreledger-api/access.log \
+    --error-logfile /var/log/libreledger-api/error.log \
+    libreledger.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
