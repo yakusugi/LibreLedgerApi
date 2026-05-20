@@ -96,8 +96,29 @@ class GroupSeatsView(APIView):
 # ── Members ───────────────────────────────────────────────────────────────────
 
 class GroupMembersView(APIView):
-    """POST /api/groups/{group_id}/members"""
+    """
+    GET  /api/groups/{group_id}/members  — list all members with public keys
+    POST /api/groups/{group_id}/members  — add or update a member (QR join flow)
+    """
     authentication_classes = [GroupTokenAuthentication]
+
+    # FIX: GET was missing entirely. The QR join flow requires other members
+    # to fetch the newly joined member's public key for E2E encryption.
+    # Without this endpoint there was no way to retrieve the member list
+    # or their public keys after joining.
+    def get(self, request, group_id):
+        group = request.user
+        if group.group_id != group_id:
+            return Response({'error': 'Forbidden'}, status=403)
+
+        members = group.members.all().order_by('added_at')
+        serializer = GroupMemberSerializer(members, many=True)
+        return Response({
+            'groupId': group.group_id,
+            'members': serializer.data,
+            'usedSeats': members.count(),
+            'totalSeats': group.total_seats,
+        })
 
     def post(self, request, group_id):
         group = request.user
@@ -113,6 +134,10 @@ class GroupMembersView(APIView):
         username = data['username']
         role = data['role'].upper()
         device_id = data.get('deviceId')
+        # FIX: publicKey was not extracted from the validated data.
+        # It was accepted by the serializer (after that fix) but never
+        # passed through to the database write below.
+        public_key = data.get('publicKey')
 
         existing = group.members.filter(uid=uid).first()
         current_count = group.members.count()
@@ -132,13 +157,23 @@ class GroupMembersView(APIView):
         member, created = GroupMember.objects.update_or_create(
             group=group,
             uid=uid,
-            defaults={'username': username, 'role': role, 'device_id': device_id}
+            defaults={
+                'username': username,
+                'role': role,
+                'device_id': device_id,
+                # FIX: public_key was never included in the defaults dict.
+                # This was the root cause of QR code joining appearing to
+                # succeed (HTTP 201) while silently discarding the public key,
+                # breaking E2E encryption for all subsequent transactions.
+                'public_key': public_key,
+            }
         )
 
         return Response({
             'uid': member.uid,
             'username': member.username,
             'role': member.role,
+            'publicKey': member.public_key,
             'created': created,
             'usedSeats': group.members.count(),
             'totalSeats': group.total_seats,
@@ -222,7 +257,7 @@ class VerifyPurchaseView(APIView):
 # ── Delete Group (Factory Reset) ─────────────────────────────────────────────
 
 class DeleteGroupView(APIView):
-    """DELETE /api/groups/{group_id}/  — premium admins only"""
+    """DELETE /api/groups/{group_id}/  — soft delete"""
     authentication_classes = [GroupTokenAuthentication]
 
     def delete(self, request, group_id):

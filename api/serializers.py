@@ -17,6 +17,9 @@ class AddMemberSerializer(serializers.Serializer):
         default='CONTRIBUTOR'
     )
     deviceId = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    # FIX: publicKey was missing from this serializer. The Android app sends it
+    # during QR code joining for E2E encryption but it was silently dropped.
+    publicKey = serializers.CharField(required=False, allow_blank=True, allow_null=True)
 
 
 class VerifyPurchaseSerializer(serializers.Serializer):
@@ -30,6 +33,9 @@ class VerifyPurchaseSerializer(serializers.Serializer):
 
 
 class GroupMemberSerializer(serializers.ModelSerializer):
+    # FIX: public_key was missing from the serializer response fields.
+    # Without it, other group members could never retrieve a newly joined
+    # member's public key after they joined via QR code.
     class Meta:
         model = GroupMember
-        fields = ['uid', 'username', 'role', 'device_id', 'added_at']
+        fields = ['uid', 'username', 'role', 'device_id', 'public_key', 'added_at']

@@ -20,7 +20,10 @@ class GroupTokenAuthentication(BaseAuthentication):
             return None
 
         try:
-            group = Group.objects.get(group_token=token)
+            # FIX: added is_deleted=False filter.
+            # Previously a factory-reset group's token still authenticated
+            # successfully because the is_deleted flag was never checked here.
+            group = Group.objects.get(group_token=token, is_deleted=False)
         except Group.DoesNotExist:
             raise AuthenticationFailed('Invalid or expired group token.')
 
